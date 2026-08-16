@@ -89,7 +89,21 @@ func (s *ServiceDeskService) TransferOwnership(ctx context.Context, actorID, ser
 	if err := domain.ValidateTransfer(owner, target); err != nil {
 		return err
 	}
-	if err := s.repo.TransferOwnership(ctx, serviceDeskID, actorID, targetID); err != nil {
+	serviceDesk, err := s.repo.ServiceDeskByID(ctx, serviceDeskID)
+	if err != nil {
+		return err
+	}
+	serviceDesk.OwnerID = targetID
+	serviceDesk.UpdatedAt = s.clock.Now()
+	if err := s.repo.UpdateServiceDesk(ctx, serviceDesk); err != nil {
+		return err
+	}
+	owner.Role = domain.RoleAdmin
+	if err := s.repo.UpsertMembership(ctx, owner); err != nil {
+		return err
+	}
+	target.Role = domain.RoleOwner
+	if err := s.repo.UpsertMembership(ctx, target); err != nil {
 		return err
 	}
 	now := s.clock.Now()
