@@ -3,5 +3,9 @@ package domain
 import "strings"
 
 func IdempotencyScope(serviceDeskID, actorID, operation, key string) string {
-	return strings.TrimSpace(key)
+	parts := []string{serviceDeskID, actorID, operation, key}
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+	return strings.Join(parts, ":")
 }
