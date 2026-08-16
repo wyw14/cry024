@@ -169,7 +169,7 @@ func (h *Handler) CreateServiceApplication(c *gin.Context) {
 		writeError(c, err)
 		return
 	}
-	serviceApplication, err := h.ServiceApplications.Create(c.Request.Context(), appmw.ActorID(c), c.GetHeader("Idempotency-Key"), application.CreateServiceApplicationInput{ServiceDeskID: c.Param("serviceDeskID"), Title: in.Title, Body: in.Body, Type: in.Type, Visibility: in.Visibility, Priority: in.Priority, Tags: in.Tags, AssigneeID: in.AssigneeID}, appmw.Meta(c))
+	serviceApplication, err := h.ServiceApplications.Create(c.Request.Context(), appmw.ActorID(c), c.GetHeader("X-Request-ID"), application.CreateServiceApplicationInput{ServiceDeskID: c.Param("serviceDeskID"), Title: in.Title, Body: in.Body, Type: in.Type, Visibility: in.Visibility, Priority: in.Priority, Tags: in.Tags, AssigneeID: in.AssigneeID}, appmw.Meta(c))
 	if err != nil {
 		writeError(c, err)
 		return
