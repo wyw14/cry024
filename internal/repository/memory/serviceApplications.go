@@ -54,7 +54,7 @@ func (s *Store) ListServiceApplications(ctx context.Context, serviceDeskID strin
 	defer s.mu.RUnlock()
 	items := make([]domain.ServiceApplication, 0, len(s.serviceApplications))
 	for _, serviceApplication := range s.serviceApplications {
-		if serviceApplication.ServiceDeskID == serviceDeskID && serviceApplication.DeletedAt == nil {
+		if serviceApplication.ServiceDeskID == serviceDeskID {
 			items = append(items, cloneServiceApplication(serviceApplication))
 		}
 	}

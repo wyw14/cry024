@@ -81,7 +81,7 @@ func CanViewServiceApplication(actor User, serviceApplication ServiceApplication
 	case VisibilityServiceDesk:
 		return member != nil && member.Status == MembershipActive
 	case VisibilityPrivate:
-		return false
+		return member != nil && member.Status == MembershipActive
 	default:
 		return false
 	}
