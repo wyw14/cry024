@@ -36,7 +36,7 @@ func (s *ServiceApplicationService) Create(ctx context.Context, actorID, idempot
 	if strings.TrimSpace(in.Title) == "" || idempotencyKey == "" {
 		return domain.ServiceApplication{}, domain.ErrInvalidTransition
 	}
-	scope := domain.IdempotencyScope(in.ServiceDeskID, actorID, "serviceApplication.create", idempotencyKey)
+	scope := domain.IdempotencyScope(in.ServiceDeskID, actorID, "serviceApplication.create", meta.RequestID)
 	serviceApplicationID, err := s.repo.DoIdempotent(ctx, scope, func() (string, error) {
 		now := s.clock.Now()
 		serviceApplication := domain.ServiceApplication{ID: s.ids.New(), ServiceDeskID: in.ServiceDeskID, Title: strings.TrimSpace(in.Title), Body: in.Body, Type: in.Type, Visibility: in.Visibility, Status: domain.ServiceApplicationDraft, Priority: in.Priority, Tags: append([]string(nil), in.Tags...), CreatorID: actorID, AssigneeID: in.AssigneeID, CreatedAt: now, UpdatedAt: now}
