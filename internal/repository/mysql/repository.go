@@ -315,10 +315,14 @@ func (r *Repository) ConsumeRefreshToken(ctx context.Context, hash string, now t
 		if err := token.CanRotate(now); err != nil {
 			return err
 		}
-		token.UsedAt = &now
-		if err := tx.Model(&RefreshTokenModel{}).Where("hash = ? AND used_at IS NULL AND revoked_at IS NULL", hash).Update("used_at", now).Error; err != nil {
-			return err
+		updates := tx.Model(&RefreshTokenModel{}).Where("hash = ? AND used_at IS NULL AND revoked_at IS NULL", hash).Update("used_at", now)
+		if updates.Error != nil {
+			return updates.Error
 		}
+		if updates.RowsAffected == 0 {
+			return domain.ErrTokenReplayed
+		}
+		token.UsedAt = &now
 		result = token
 		return nil
 	})
