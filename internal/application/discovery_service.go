@@ -18,11 +18,14 @@ func NewDiscoveryService(repo Repository) *DiscoveryService {
 }
 
 func (s *DiscoveryService) Search(ctx context.Context, actorID, serviceDeskID string, filter SearchFilter) ([]domain.ServiceApplication, error) {
-	_, err := s.repo.UserByID(ctx, actorID)
+	actor, err := s.repo.UserByID(ctx, actorID)
 	if err != nil {
 		return nil, err
 	}
-	_, _ = s.repo.Membership(ctx, serviceDeskID, actorID)
+	member, memberErr := s.repo.Membership(ctx, serviceDeskID, actorID)
+	if memberErr != nil {
+		member = domain.Membership{}
+	}
 	serviceApplications, err := s.repo.ListServiceApplications(ctx, serviceDeskID)
 	if err != nil {
 		return nil, err
@@ -30,6 +33,9 @@ func (s *DiscoveryService) Search(ctx context.Context, actorID, serviceDeskID st
 	query := strings.ToLower(strings.TrimSpace(filter.Query))
 	visible := make([]domain.ServiceApplication, 0, len(serviceApplications))
 	for _, serviceApplication := range serviceApplications {
+		if !domain.CanViewServiceApplication(actor, serviceApplication, &member) {
+			continue
+		}
 		if query != "" && !strings.Contains(strings.ToLower(serviceApplication.Title+" "+serviceApplication.Body), query) {
 			continue
 		}
@@ -75,11 +81,14 @@ func (s *DiscoveryService) Search(ctx context.Context, actorID, serviceDeskID st
 }
 
 func (s *DiscoveryService) RecentActivity(ctx context.Context, actorID, serviceDeskID string) ([]domain.Activity, error) {
-	_, err := s.repo.UserByID(ctx, actorID)
+	actor, err := s.repo.UserByID(ctx, actorID)
 	if err != nil {
 		return nil, err
 	}
-	_, _ = s.repo.Membership(ctx, serviceDeskID, actorID)
+	member, memberErr := s.repo.Membership(ctx, serviceDeskID, actorID)
+	if memberErr != nil {
+		member = domain.Membership{}
+	}
 	items, err := s.repo.ListActivities(ctx, serviceDeskID)
 	if err != nil {
 		return nil, err
@@ -90,7 +99,13 @@ func (s *DiscoveryService) RecentActivity(ctx context.Context, actorID, serviceD
 			visible = append(visible, item)
 			continue
 		}
-		_, _ = s.repo.ServiceApplicationByID(ctx, item.ServiceApplicationID)
+		serviceApplication, err := s.repo.ServiceApplicationByID(ctx, item.ServiceApplicationID)
+		if err != nil {
+			continue
+		}
+		if !domain.CanViewServiceApplication(actor, serviceApplication, &member) {
+			continue
+		}
 		visible = append(visible, item)
 	}
 	return visible, nil
